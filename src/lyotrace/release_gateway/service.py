@@ -5,6 +5,9 @@ from typing import Iterable
 from lyotrace.disposition_ledger.service import DispositionLedger
 
 
+ACTIONABLE_MODES = ("partial", "full")
+
+
 def issue_release(ledger: DispositionLedger, certificate_id: str, version: int | None = None):
     diagnosis = (
         ledger.current_diagnosis()
@@ -13,8 +16,8 @@ def issue_release(ledger: DispositionLedger, certificate_id: str, version: int |
     )
     if diagnosis is None:
         raise ValueError("diagnosis version does not exist")
-    if diagnosis.mode != "full":
-        raise ValueError("whole-chamber diagnosis is not ready")
+    if diagnosis.mode not in ACTIONABLE_MODES:
+        raise ValueError("diagnosis is not actionable")
     return ledger.issue_certificate(certificate_id, diagnosis)
 
 
@@ -39,7 +42,7 @@ def gateway_audit(ledger: DispositionLedger, certificate_id: str) -> dict[str, o
         "diagnosis_exists": diagnosis is not None,
         "release_zones": list(certificate.release_zones),
         "reject_zones": list(certificate.reject_zones),
-        "scope_matches": diagnosis is not None and certificate.release_zones == diagnosis.release_zones,
+        "scope_matches": diagnosis is not None and set(certificate.release_zones).issubset(diagnosis.release_zones),
         "evidence_matches": diagnosis is not None and certificate.evidence_digest == diagnosis.evidence_digest,
     }
 
@@ -82,10 +85,10 @@ def validate_certificate(ledger: DispositionLedger, certificate_id: str) -> tupl
         problems.append("batch-mismatch")
     if certificate.suite_version != diagnosis.suite_version:
         problems.append("suite-mismatch")
-    if certificate.release_zones != diagnosis.release_zones:
-        problems.append("release-scope-mismatch")
-    if certificate.reject_zones != diagnosis.reject_zones:
-        problems.append("reject-scope-mismatch")
+    if not set(certificate.release_zones).issubset(diagnosis.release_zones):
+        problems.append("release-scope-exceeds-diagnosis")
+    if not set(certificate.reject_zones).issubset(diagnosis.reject_zones):
+        problems.append("reject-scope-exceeds-diagnosis")
     if certificate.evidence_digest != diagnosis.evidence_digest:
         problems.append("evidence-mismatch")
     return tuple(sorted(problems))

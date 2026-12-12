@@ -3,5 +3,8 @@
   {"reading_id":"z1b","batch_id":"B100","zone":"z1","point":"b","step":1,"primary":"-40","companion":"-42","reference":"-42","suite_version":5,"revision":1,"valid":true},
   {"reading_id":"z2a","batch_id":"B100","zone":"z2","point":"a","step":1,"primary":"-38","companion":"-40","reference":"-42","suite_version":5,"revision":1,"valid":true},
   {"reading_id":"z2b","batch_id":"B100","zone":"z2","point":"b","step":1,"primary":"-38","companion":"-40","reference":"-42","suite_version":5,"revision":1,"valid":true},
-  {"reading_id":"z3a","batch_id":"B100","zone":"z3","point":"a","step":1,"primary":"-42","companion":"-42","reference":"-42","suite_version":5,"revision":1,"valid":true}
+  {"reading_id":"z3a","batch_id":"B100","zone":"z3","point":"a","step":1,"primary":"-42","companion":"-42","reference":"-42","suite_version":5,"revision":1,"valid":true},
+  {"reading_id":"z1a","batch_id":"B100","zone":"z1","point":"a","step":1,"primary":"-40","companion":"-42","reference":"-42","suite_version":5,"revision":1,"valid":true},
+  {"reading_id":"pad","batch_id":"B100","zone":"z3","point":"b","step":1,"primary":"99","companion":"98","reference":"-42","suite_version":5,"revision":1,"valid":false},
+  {"reading_id":"old","batch_id":"B100","zone":"z1","point":"c","step":1,"primary":"-20","companion":"-19","reference":"-19","suite_version":4,"revision":1,"valid":true}
 ]

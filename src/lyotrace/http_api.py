@@ -43,6 +43,8 @@ class LyotraceHandler(BaseHTTPRequestHandler):
                 self._send(HTTPStatus.OK, {"routes": self.application.routes()})
             elif parsed.path == "/v1/diagnoses/current":
                 self._send(HTTPStatus.OK, {"current": self.application.current()})
+            elif parsed.path == "/v1/diagnoses/history":
+                self._send(HTTPStatus.OK, {"history": self.application.diagnosis_history()})
             elif parsed.path == "/v1/evidence":
                 self._send(HTTPStatus.OK, self.application.assess())
             elif parsed.path == "/v1/audit":

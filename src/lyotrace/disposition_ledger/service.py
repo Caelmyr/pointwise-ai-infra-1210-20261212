@@ -228,13 +228,42 @@ class DispositionLedger:
             row = connection.execute("SELECT * FROM diagnosis_versions WHERE version = ?", (version,)).fetchone()
         return None if row is None else self._diagnosis(row)
 
+    def diagnosis_history(self, batch_id: str | None = None) -> tuple[DiagnosisVersion, ...]:
+        with self._connect() as connection:
+            if batch_id is None:
+                rows = connection.execute("SELECT * FROM diagnosis_versions ORDER BY version").fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT * FROM diagnosis_versions WHERE batch_id = ? ORDER BY version",
+                    (batch_id,),
+                ).fetchall()
+        return tuple(self._diagnosis(row) for row in rows)
+
+    def certified_zones(self, batch_id: str) -> tuple[str, ...]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT release_zones_json FROM release_certificates WHERE batch_id = ?",
+                (batch_id,),
+            ).fetchall()
+        zones: set[str] = set()
+        for row in rows:
+            zones.update(json.loads(row["release_zones_json"]))
+        return tuple(sorted(zones))
+
     def issue_certificate(self, certificate_id: str, diagnosis: DiagnosisVersion) -> ReleaseCertificate:
         with self._connect() as connection:
             prior = connection.execute("SELECT * FROM release_certificates WHERE certificate_id = ?", (certificate_id,)).fetchone()
             if prior is not None:
                 return self._certificate(prior)
-            if not diagnosis.release_zones:
-                raise ValueError("diagnosis has no releasable zones")
+            certified: set[str] = set()
+            for row in connection.execute(
+                "SELECT release_zones_json FROM release_certificates WHERE batch_id = ?",
+                (diagnosis.batch_id,),
+            ).fetchall():
+                certified.update(json.loads(row["release_zones_json"]))
+            scope = tuple(zone for zone in diagnosis.release_zones if zone not in certified)
+            if not scope:
+                raise ValueError("diagnosis has no newly releasable zones")
             connection.execute(
                 "INSERT INTO release_certificates VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
@@ -242,7 +271,7 @@ class DispositionLedger:
                     diagnosis.version,
                     diagnosis.batch_id,
                     diagnosis.suite_version,
-                    json.dumps(list(diagnosis.release_zones)),
+                    json.dumps(list(scope)),
                     json.dumps(list(diagnosis.reject_zones)),
                     diagnosis.evidence_digest,
                     _now(),
